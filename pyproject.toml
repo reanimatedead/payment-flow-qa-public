@@ -1,0 +1,21 @@
+[project]
+name = "payment-flow-qa"
+version = "0.1.0"
+description = "Test design and automation for a checkout/payment flow (unit, API, contract, E2E, CI)"
+requires-python = ">=3.11"
+dependencies = ["fastapi", "uvicorn", "stripe", "httpx"]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-playwright"]
+
+# Explicit package list: the repo has several top-level folders (app, hr_app, perf, docs),
+# and setuptools' automatic flat-layout discovery refuses to build when it finds more than one.
+[tool.setuptools.packages.find]
+include = ["app*", "hr_app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "contract: requests validated against stripe-mock (Stripe OpenAPI)",
+  "e2e: browser tests with Playwright",
+]

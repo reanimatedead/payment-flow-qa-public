@@ -1,0 +1,35 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+# Read-only token: this workflow only reads the code and runs tests (OpenSSF Scorecard: Token-Permissions).
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      stripe-mock:
+        image: stripe/stripe-mock:latest
+        ports:
+          - 12111:12111
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install -e ".[test]"
+          python -m playwright install --with-deps chromium
+      - name: Unit + regression + incident + API tests
+        run: pytest -q tests/unit tests/regression tests/incidents tests/api
+      - name: Contract tests (stripe-mock)
+        env:
+          STRIPE_API_BASE: http://localhost:12111
+        run: pytest -q -m contract
+      - name: E2E tests (Playwright)
+        run: pytest -q -m e2e

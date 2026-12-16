@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Checkout (test)</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; }
+  label, select, button { display: block; width: 100%; margin-top: 12px; font-size: 16px; }
+  #result { margin-top: 16px; min-height: 1.5em; }
+  .ok { color: #126b2f; } .ng { color: #a3141f; }
+</style>
+</head>
+<body>
+  <h1>テスト購入</h1>
+  <p>金額: <span id="amount">3000</span> 円</p>
+  <label for="pm">支払い方法（テスト用）</label>
+  <select id="pm" data-testid="payment-method">
+    <option value="pm_card_visa">Visa（成功）</option>
+    <option value="pm_card_mastercard">Mastercard（成功）</option>
+    <option value="pm_card_chargeDeclined">拒否されるカード</option>
+    <option value="pm_card_chargeDeclinedInsufficientFunds">残高不足のカード</option>
+  </select>
+  <button id="pay" data-testid="pay-button">支払う</button>
+  <div id="result" role="status" data-testid="result"></div>
+<script>
+const amount = 3000;
+let orderId = null;
+// One key per checkout attempt: replays (double click / retry) reuse it.
+let idemKey = crypto.randomUUID();
+
+document.getElementById("pay").addEventListener("click", async (e) => {
+  const btn = e.currentTarget, out = document.getElementById("result");
+  btn.disabled = true;  // guard against double submit in the UI as well
+  out.textContent = "処理中…"; out.className = "";
+  try {
+    if (!orderId) {
+      const r = await fetch("/api/orders", {method: "POST", headers: {"Content-Type": "application/json"},
+                                            body: JSON.stringify({amount})});
+      orderId = (await r.json()).id;
+    }
+    const r = await fetch(`/api/orders/${orderId}/pay`, {method: "POST",
+      headers: {"Content-Type": "application/json", "Idempotency-Key": idemKey},
+      body: JSON.stringify({payment_method: document.getElementById("pm").value})});
+    const data = await r.json();
+    if (r.ok) {
+      out.textContent = "支払い完了"; out.className = "ok";
+    } else {
+      out.textContent = "支払いできませんでした（" + data.error + "）"; out.className = "ng";
+      idemKey = crypto.randomUUID();  // a new attempt after a decline gets a new key
+      btn.disabled = false;
+    }
+  } catch (err) {
+    out.textContent = "通信エラー。もう一度お試しください"; out.className = "ng";
+    btn.disabled = false;  // same key kept: a retry cannot double charge
+  }
+});
+</script>
+</body>
+</html>

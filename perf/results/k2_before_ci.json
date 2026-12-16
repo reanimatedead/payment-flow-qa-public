@@ -1,0 +1,104 @@
+{
+  "config": {
+    "base_url": "http://localhost:8000",
+    "manager_rps": 70,
+    "update_rps": 10,
+    "hr_search_rps": 10,
+    "hr_list_rps": 1,
+    "duration": "60s",
+    "big_tenant_size": 50000,
+    "load_test_managers": 2000
+  },
+  "ms": {
+    "manager_list": {
+      "avg": 42342.48949989473,
+      "med": 46292.6803765,
+      "p(90)": 60000.606522300004,
+      "p(95)": 60000.7481865,
+      "p(99)": 60000.935695329994,
+      "max": 60001.135164
+    },
+    "manager_view": {
+      "max": 60001.213757,
+      "avg": 48532.83399306153,
+      "med": 53677.792076,
+      "p(90)": 60000.947187,
+      "p(95)": 60001.057011,
+      "p(99)": 60001.15797268
+    },
+    "update": {
+      "p(99)": 60001.6145783,
+      "max": 60001.909169,
+      "avg": 48229.7859641096,
+      "med": 55344.211316500005,
+      "p(90)": 60000.7025055,
+      "p(95)": 60000.9990525
+    },
+    "hr_search": {
+      "max": 60001.169659,
+      "avg": 43494.64381736888,
+      "med": 45560.047074,
+      "p(90)": 60000.309327400006,
+      "p(95)": 60000.790282250004,
+      "p(99)": 60001.093148680004
+    },
+    "hr_list": {
+      "max": 60001.719338,
+      "avg": 43282.203837526315,
+      "med": 50545.143558,
+      "p(90)": 60000.284017,
+      "p(95)": 60000.8028815,
+      "p(99)": 60001.5360467
+    }
+  },
+  "list_bytes_hr": {
+    "max": 9785174,
+    "avg": 7210128.2105263155,
+    "med": 9785174,
+    "p(90)": 9785174,
+    "p(95)": 9785174,
+    "p(99)": 9785174
+  },
+  "list_bytes_manager": null,
+  "http_req_failed": {
+    "rate": 0.3125,
+    "passes": 205,
+    "fails": 451
+  },
+  "http_reqs": {
+    "count": 656,
+    "rate": 7.286511786346224
+  },
+  "dropped_iterations": {
+    "count": 4729,
+    "rate": 52.527308289072096
+  },
+  "checks": {
+    "rate": 0.696875,
+    "passes": 669,
+    "fails": 291
+  },
+  "thresholds": {
+    "http_req_duration{endpoint:hr_search}": {
+      "p(95)<500": false
+    },
+    "http_req_duration{endpoint:manager_view}": {
+      "p(95)<500": false
+    },
+    "list_bytes{who:hr}": {
+      "p(95)<200000": false
+    },
+    "http_req_failed": {
+      "rate<0.01": false
+    },
+    "http_req_duration{endpoint:hr_list}": {
+      "p(95)<500": false
+    },
+    "http_req_duration{endpoint:manager_list}": {
+      "p(95)<500": false
+    },
+    "http_req_duration{endpoint:update}": {
+      "p(95)<500": false
+    }
+  }
+}

@@ -1,0 +1,63 @@
+# Screen tests on several browsers and phone/tablet sizes ("画面サイズのボット").
+# The same Playwright tests as hr_qa_ci.yml / ci.yml, run once per device with pytest-playwright's
+# --device, which sets viewport, pixel ratio, touch and user agent from Playwright's device registry
+# (https://playwright.dev/python/docs/emulation). Emulation is not a real phone: it does not catch
+# bugs that only a real device's browser or OS has.
+name: ui-devices
+
+on:
+  push:
+    paths: ["hr_app/**", "app/**", "tests/e2e/**", "tests/e2e_hr/**", ".github/workflows/ui_devices.yml"]
+  pull_request:
+    paths: ["hr_app/**", "app/**", "tests/e2e/**", "tests/e2e_hr/**", ".github/workflows/ui_devices.yml"]
+  schedule:
+    - cron: "41 19 * * 2"   # Wednesdays 04:41 JST: browsers update even when this code does not
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Playwright's official image already holds the browsers and their system packages
+    # (https://playwright.dev/python/docs/docker, https://playwright.dev/python/docs/ci), so no apt
+    # download happens per run. On PR #7 that download stalled three times after the same package
+    # (libopenmpt0t64) on some runners (jobs 152821469607, its re-run, 152850499931) while it took
+    # under a minute on others. The image tag and the pip pin below must be the same version.
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.63.0-noble
+    strategy:
+      fail-fast: false   # one broken device must not hide the results of the others
+      matrix:
+        include:
+          - { label: "desktop chromium", browser: chromium, device: "" }
+          - { label: "desktop firefox", browser: firefox, device: "" }
+          - { label: "desktop webkit (Safari engine)", browser: webkit, device: "" }
+          - { label: "iPhone SE (320px)", browser: webkit, device: "iPhone SE" }
+          - { label: "iPhone 15", browser: webkit, device: "iPhone 15" }
+          - { label: "Pixel 7", browser: chromium, device: "Pixel 7" }
+          - { label: "Galaxy S24 (360px)", browser: chromium, device: "Galaxy S24" }
+          - { label: "iPad Mini", browser: webkit, device: "iPad Mini" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install (browsers come with the image)
+        run: pip install --break-system-packages -e ".[test]" "playwright==1.63.0"
+      - name: Screen tests (HR app + checkout)
+        shell: bash
+        env:
+          DEVICE: ${{ matrix.device }}
+          HOME: /root   # Firefox refuses to start when $HOME is not owned by the container user (its own error text)
+        run: |
+          args=(--browser "${{ matrix.browser }}" --screenshot only-on-failure --output test-results)
+          if [ -n "$DEVICE" ]; then args+=(--device "$DEVICE"); fi
+          pytest -q tests/e2e_hr tests/e2e "${args[@]}"
+      - name: Upload screenshots of failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: screens-${{ matrix.browser }}-${{ strategy.job-index }}
+          path: test-results
+          if-no-files-found: ignore

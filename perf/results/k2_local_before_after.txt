@@ -1,0 +1,15 @@
+perf/bench_list.py on the full local data (perf/seed.py defaults: 200,000-person company + 2,000 x 50,
+groups of 1 manager + 9 reports, 200 load-test managers). In-process, one request at a time, 2026-12-16.
+
+== BEFORE (main 6e632db: whole tenant read, filtered in Python, no paging) ==
+manager list                 median    558.3 ms  p95    809.9 ms  size       2.0 KB  (n=40)
+hr list (first screen)       median   2463.9 ms  p95   2596.2 ms  size   39785.3 KB  (n=5)
+hr search (4 chars)          median      5.6 ms  p95      6.5 ms  size      19.9 KB  (n=40)
+== AFTER (visibility rule in SQL + pages of 50) ==
+manager list                 median      4.8 ms  p95      6.4 ms  size       2.0 KB  (n=40)
+hr list (first screen)       median      4.6 ms  p95      5.3 ms  size       9.9 KB  (n=5)
+hr search (4 chars)          median      5.3 ms  p95      6.7 ms  size      10.0 KB  (n=40)
+
+Query plans (EXPLAIN QUERY PLAN, after):
+manager: MULTI-INDEX OR -> users primary key (id=?) + ix_users_manager (manager_id=?)   (~10 rows read)
+hr page: ix_users_tenant_name (tenant_id=?), stops after 51 rows

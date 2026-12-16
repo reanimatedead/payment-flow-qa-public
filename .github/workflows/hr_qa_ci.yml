@@ -1,0 +1,44 @@
+# HR app QA: unit, API-level authorization (decision table + IDOR + mutation check) and Playwright.
+# Separate from ci.yml (payment app), and only runs when the HR app or its tests change.
+name: hr-qa-ci
+
+on:
+  push:
+    paths:
+      - "hr_app/**"
+      - "tests/authz/**"
+      - "tests/e2e_hr/**"
+      - "tests/hr_unit/**"
+      - ".github/workflows/hr_qa_ci.yml"
+  pull_request:
+    paths:
+      - "hr_app/**"
+      - "tests/authz/**"
+      - "tests/e2e_hr/**"
+      - "tests/hr_unit/**"
+      - ".github/workflows/hr_qa_ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  hr-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install -e ".[test]" pytest-xdist
+          python -m playwright install --with-deps chromium
+      - name: Unit (repo search, authz rules)
+        run: pytest -q tests/hr_unit
+      - name: API authorization (decision table + IDOR), parallel
+        run: pytest -q tests/authz -n auto --ignore=tests/authz/test_mutation_check.py
+      - name: Mutation check (remove each authz rule; the suite must turn red)
+        run: pytest -v -rA tests/authz/test_mutation_check.py
+      - name: E2E (Playwright)
+        run: pytest -q tests/e2e_hr

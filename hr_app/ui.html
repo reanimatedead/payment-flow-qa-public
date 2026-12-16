@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HR デモ（個人開発・架空データ）</title>
+<link rel="stylesheet" href="/ui/app.css">
+</head>
+<body>
+<h1>HR デモ</h1>
+<p>個人開発のポートフォリオです。会社・人物・評価はすべて架空です。</p>
+
+<section>
+  <label>トークン <input data-testid="token" type="password" autocomplete="off"></label>
+  <button data-testid="login">ログイン</button>
+  <span data-testid="me"></span>
+</section>
+
+<section>
+  <h2>社員</h2>
+  <label>名前で検索 <input data-testid="search"></label>
+  <button data-testid="search-button">検索</button>
+  <table><thead><tr><th>名前</th><th>部署</th><th>ロール</th><th>評価</th></tr></thead>
+  <tbody data-testid="employees"></tbody></table>
+  <button data-testid="more" hidden>もっと見る</button>
+  <div data-testid="list-status"></div>
+</section>
+
+<section>
+  <h2>評価</h2>
+  <label>社員ID <input data-testid="employee-id"></label>
+  <button data-testid="open-evaluations">開く</button>
+  <div data-testid="evaluation-status"></div>
+  <ul data-testid="evaluations"></ul>
+</section>
+
+<script src="/ui/app.js"></script>
+</body>
+</html>

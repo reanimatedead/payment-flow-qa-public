@@ -1,0 +1,58 @@
+# Noise-aware load comparison ("計測ぶれのボット"). See perf/variance.py for the method and sources.
+# - pull request: main (base) vs the PR (head), 5 interleaved rounds each, in ONE job on ONE machine.
+#   Fails only if the PR is clearly slower: head/base > 1.5 AND head median p95 > 50 ms.
+# - weekly: main vs main. Nothing changed, so the spread it reports is the machine's own noise.
+name: perf-variance
+
+on:
+  pull_request:
+    paths: ["hr_app/**", "perf/**", ".github/workflows/perf_variance.yml"]
+  schedule:
+    - cron: "53 18 * * 3"   # Thursdays 03:53 JST
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: "commit or branch to compare against"
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout head (the code under test)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: head
+      - name: Checkout base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha || inputs.base_ref || 'main' }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Install (dependencies from head; each side runs its own hr_app via PYTHONPATH)
+        run: pip install -e "./head[test]"
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
+      - name: Seed once (both sides get a fresh copy of the same database every round)
+        working-directory: head
+        run: python perf/seed.py perf/out/template.sqlite --big-tenant 50000 --tenants 10 --per-tenant 2000 --actor-managers 2000
+      - name: Interleaved runs and comparison
+        working-directory: head
+        run: >
+          python perf/variance.py --base ../base --head . --template-db perf/out/template.sqlite
+          --actors perf/out/actors.json --script perf/hr_load.js --rounds 5 --duration 20s
+          --report perf/out/variance/report.md
+      - name: Upload the report (numbers only; tokens stay in perf/out/actors.json, not uploaded)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: perf-variance
+          path: |
+            head/perf/out/variance/report.md
+            head/perf/out/variance/runs.json
+          if-no-files-found: warn

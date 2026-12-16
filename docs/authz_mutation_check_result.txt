@@ -1,0 +1,92 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: ~/work/payment-flow-qa
+configfile: pyproject.toml
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 16 items
+
+tests/authz/test_mutation_check.py ................                      [100%]
+
+==================================== PASSES ====================================
+__________ test_suite_detects_broken_rule[1-manager-reads-non-report] __________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_view_evaluations] M-05 failed as expected: M-05: status 200 != 403 ({"evaluations":[{"id":"e_2fd30b07902547d5b7ddeea60019f2d2","tenant_id":"t_d39cc2f882f6469898c589c47fcecdb6","employee_id":"u_0145ff688496423da4b33899ba2a83e6","period":"2026H2","score":3,"comment":"評価)
+_____________ test_suite_detects_broken_rule[2-no-tenant-boundary] _____________
+----------------------------- Captured stdout call -----------------------------
+[mutant ensure_same_tenant] X-01 failed as expected: X-01: status 200 != 404 ({"id":"u_55368f3b3f9641ecbba87b5ae70b0453","tenant_id":"t_66252f31e6454b43a49a8df7dc5e73c0","name":"部下 三郎-B92ddfcff","department":"営業1課","role":"employee","manager_id":"u_a50c9d14d9774b4db94a9d8a8c180)
+[mutant ensure_same_tenant] X-02 failed as expected: X-02: status 403 != 404 ({"error":"forbidden"})
+[mutant ensure_same_tenant] X-03 failed as expected: X-03: refused update still changed the record
+[mutant ensure_same_tenant] X-04 failed as expected: X-04: status 403 != 404 ({"error":"forbidden"})
+[mutant ensure_same_tenant] X-05 failed as expected: X-05: status 403 != 404 ({"error":"forbidden"})
+[mutant ensure_same_tenant] X-06 failed as expected: X-06: status 403 != 404 ({"error":"forbidden"})
+[mutant ensure_same_tenant] X-07 failed as expected: X-07: status 403 != 404 ({"error":"forbidden"})
+_______ test_suite_detects_broken_rule[3-employee-passes-hr-only-views] ________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_view_employee+can_view_evaluations] E-01 failed as expected: E-01: visible ['上長 次郎-A0c544c8d', '人事 花子-A0c544c8d', '別課員 六子-A0c544c8d', '別課長 五郎-A0c544c8d', '管理 一郎-A0c544c8d', '部下 三郎-A0c544c8d', '部下 四郎-A0c544c8d'] != expected ['部下 三郎-A0c544c8d']
+[mutant can_view_employee+can_view_evaluations] E-02 failed as expected: E-02: status 200 != 403 ({"id":"u_c162c9e2860143d88c1ec682088a97b0","tenant_id":"t_7db3cbf9c4bf4e4094f8a6257d2efbad","name":"部下 四郎-A8af75ef0","department":"営業1課","role":"employee","manager_id":"u_ec4a318b8fb349828b5dcb9114dc4)
+[mutant can_view_employee+can_view_evaluations] E-04 failed as expected: E-04: status 200 != 403 ({"evaluations":[{"id":"e_e13aa9c895d94763804b421f12c1757f","tenant_id":"t_83155734b3944c329db6d3de6c206ef0","employee_id":"u_88d79f255bd540f79c81fe1e0ba0f607","period":"2026H2","score":3,"comment":"評価)
+_________ test_suite_detects_broken_rule[4-no-update-permission-check] _________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_update_evaluation] A-04 failed as expected: A-04: refused update still changed the record
+[mutant can_update_evaluation] H-04 failed as expected: H-04: refused update still changed the record
+[mutant can_update_evaluation] M-07 failed as expected: M-07: refused update still changed the record
+[mutant can_update_evaluation] E-05 failed as expected: E-05: refused update still changed the record
+_________ test_suite_detects_broken_rule[5-no-create-permission-check] _________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_create_evaluation] C-01 failed as expected: C-01: refused create still wrote a record
+[mutant can_create_evaluation] C-03 failed as expected: C-03: refused create still wrote a record
+[mutant can_create_evaluation] C-05 failed as expected: C-05: refused create still wrote a record
+[mutant can_create_evaluation] C-06 failed as expected: C-06: refused create still wrote a record
+[mutant can_create_evaluation] C-07 failed as expected: C-07: refused create still wrote a record
+_________ test_suite_detects_broken_rule[6-role-checked-before-tenant] _________
+----------------------------- Captured stdout call -----------------------------
+[mutant HRService.get_employee] X-05 failed as expected: X-05: status 403 != 404 ({"error":"forbidden"})
+[mutant HRService.get_employee] X-06 failed as expected: X-06: status 403 != 404 ({"error":"forbidden"})
+___________ test_suite_detects_broken_rule[7-weak-role-creates-own] ____________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_create_evaluation] C-07 failed as expected: C-07: refused create still wrote a record
+_________ test_suite_detects_broken_rule[8-update-role-before-tenant] __________
+----------------------------- Captured stdout call -----------------------------
+[mutant HRService.update_evaluation] X-07 failed as expected: X-07: status 403 != 404 ({"error":"forbidden"})
+_________ test_only_targeted_rows_turn_red[1-manager-reads-non-report] _________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_view_evaluations] red rows: ['M-05']
+____________ test_only_targeted_rows_turn_red[2-no-tenant-boundary] ____________
+----------------------------- Captured stdout call -----------------------------
+[mutant ensure_same_tenant] red rows: ['X-01', 'X-02', 'X-03', 'X-04', 'X-05', 'X-06', 'X-07']
+______ test_only_targeted_rows_turn_red[3-employee-passes-hr-only-views] _______
+----------------------------- Captured stdout call -----------------------------
+[mutant can_view_employee+can_view_evaluations] red rows: ['E-01', 'E-02', 'E-04']
+________ test_only_targeted_rows_turn_red[4-no-update-permission-check] ________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_update_evaluation] red rows: ['A-04', 'H-04', 'M-07', 'E-05']
+________ test_only_targeted_rows_turn_red[5-no-create-permission-check] ________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_create_evaluation] red rows: ['C-01', 'C-03', 'C-05', 'C-06', 'C-07']
+________ test_only_targeted_rows_turn_red[6-role-checked-before-tenant] ________
+----------------------------- Captured stdout call -----------------------------
+[mutant HRService.get_employee] red rows: ['X-05', 'X-06']
+__________ test_only_targeted_rows_turn_red[7-weak-role-creates-own] ___________
+----------------------------- Captured stdout call -----------------------------
+[mutant can_create_evaluation] red rows: ['C-07']
+________ test_only_targeted_rows_turn_red[8-update-role-before-tenant] _________
+----------------------------- Captured stdout call -----------------------------
+[mutant HRService.update_evaluation] red rows: ['X-07']
+=========================== short test summary info ============================
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[1-manager-reads-non-report]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[2-no-tenant-boundary]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[3-employee-passes-hr-only-views]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[4-no-update-permission-check]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[5-no-create-permission-check]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[6-role-checked-before-tenant]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[7-weak-role-creates-own]
+PASSED tests/authz/test_mutation_check.py::test_suite_detects_broken_rule[8-update-role-before-tenant]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[1-manager-reads-non-report]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[2-no-tenant-boundary]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[3-employee-passes-hr-only-views]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[4-no-update-permission-check]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[5-no-create-permission-check]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[6-role-checked-before-tenant]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[7-weak-role-creates-own]
+PASSED tests/authz/test_mutation_check.py::test_only_targeted_rows_turn_red[8-update-role-before-tenant]
+============================== 16 passed in 2.55s ==============================

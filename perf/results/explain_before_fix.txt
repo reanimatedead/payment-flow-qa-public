@@ -1,0 +1,7 @@
+# Recorded 2026-12-13 22:25 JST, before the fix (schema had only the BINARY index ix_users_tenant_name,
+# query was "tenant_id = ? AND name LIKE ? ORDER BY name" with the user's text + '%' unescaped).
+# Same seeded database as the k6 runs (perf/seed.py defaults: big tenant 200,000 + 50 x 2,000).
+plan: SEARCH users USING INDEX ix_users_tenant_name (tenant_id=?)      <- index narrows by tenant only
+q='社員0123%':  100 rows, 15.6 ms   <- every one of the tenant's 200,001 rows is checked by LIKE
+q='社員01234%':  10 rows, 15.1 ms   <- same cost for 10 hits: cost follows tenant size, not result size
+q='%' (typed by a user, not escaped): 200001 rows, 168.1 ms  <- the whole company comes back

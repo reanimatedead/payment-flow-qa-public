@@ -1,0 +1,10 @@
+# ZAP rule file for the HR app scans (baseline and API). Read by .github/workflows/hr_qa_security_perf.yml.
+# fail_action is true: any alert NOT listed here as IGNORE fails the job, so a new kind of finding
+# stops the pipeline instead of scrolling past in a report.
+# Every IGNORE below says why it is safe. Checked against the reports of run 49610232364 (2026-12-16).
+# Format: rule id <TAB> IGNORE|WARN|FAIL <TAB> (name and reason)
+10027	IGNORE	(Information Disclosure - Suspicious Comments: matched the English words "from" and "user" in code comments of /ui/app.js; no secrets, hosts or debug notes)
+10049	IGNORE	(Non-Storable Content: informational; every response is Cache-Control no-store on purpose so HR data never stays in a shared cache)
+10109	IGNORE	(Modern Web Application: informational; only tells the scanner to use the Ajax spider)
+100000	IGNORE	(A Client Error response code was returned: the API answers 401/403/404/422 by design when the scanner sends unauthorised or invalid requests)
+10106	IGNORE	(HTTP Only Site: the scan targets a throwaway http://localhost server inside the CI job. HTTPS is not tested anywhere in this repository - listed as a known gap in README)

@@ -1,0 +1,112 @@
+# HR app: ZAP baseline scan (/ui), k6 load test and ZAP API scan (OpenAPI, logged in) against a
+# throwaway server started inside the job. Manual (workflow_dispatch) and weekly. Separate from ci.yml.
+name: hr-qa-security-perf
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 18 * * 0"   # Mondays 03:17 JST
+
+permissions:
+  contents: read
+
+jobs:
+  zap-and-k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -e ".[test]"
+
+      - name: Seed load-test data (smaller than the local run; tokens stay in perf/out, not uploaded)
+        run: python perf/seed.py perf/out/hr_perf.sqlite --big-tenant 50000 --tenants 10 --per-tenant 2000 --actor-managers 2000
+
+      - name: Start app
+        env:
+          HR_DB_PATH: perf/out/hr_perf.sqlite
+        run: |
+          nohup uvicorn hr_app.main:app --host 0.0.0.0 --port 8000 > perf/out/uvicorn.log 2>&1 &
+
+      - name: Wait for /health
+        run: curl --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8000/health
+
+      # zaproxy/action-baseline runs the ZAP container with `docker run --network="host"`,
+      # so http://localhost:8000 inside the container is the uvicorn started above.
+      # Start at /ui: "/" is a 404 that links nowhere, so the first run only reached 3 URLs.
+      - name: ZAP baseline scan (passive, starts at /ui)
+        id: zap_baseline
+        continue-on-error: true   # the gate at the end fails the job; k6 still runs
+        timeout-minutes: 10       # usually ~1 min; a hang must fail fast, not eat the job's 30 min
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: "http://localhost:8000/ui"
+          # Fixed proxy port: with --network=host, the script's randomly chosen port can be taken by
+          # ZAP's own OAST callback service before ZAP binds it (run 49125565889). 8090 is outside the
+          # kernel's ephemeral port range, so nothing picks it at random.
+          cmd_options: "-P 8090"
+          allow_issue_writing: false
+          # Any alert not set to IGNORE in .zap/rules.tsv (each IGNORE has its reason there) fails.
+          fail_action: true
+          rules_file_name: ".zap/rules.tsv"
+          artifact_name: zap_baseline_report
+
+      - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
+
+      - name: k6 load test
+        working-directory: perf
+        env:
+          MANAGER_RPS: "70"
+          UPDATE_RPS: "10"
+          HR_SEARCH_RPS: "10"
+          HR_LIST_RPS: "1"
+          DURATION: "60s"
+        run: k6 run -e ACTORS=out/actors.json -e OUT=results/ci_run.json hr_load.js
+
+      # The token belongs to a fictitious hr user created by perf/seed.py in this job; the DB is
+      # thrown away with the runner. It is masked in the log and passed to the ZAP container through
+      # ZAP_AUTH_HEADER_VALUE (the action forwards ZAP_AUTH_HEADER* with `docker run -e`).
+      - name: Read test token for the API scan
+        run: |
+          token=$(python -c "import json; print(json.load(open('perf/out/actors.json'))['hr_token'])")
+          echo "::add-mask::$token"
+          echo "ZAP_AUTH_HEADER_VALUE=Bearer $token" >> "$GITHUB_ENV"
+
+      # Runs after k6 so its attack traffic (it is an active scan) cannot skew the load numbers.
+      - name: ZAP API scan (OpenAPI, logged in as the test hr user)
+        id: zap_api
+        continue-on-error: true   # the gate at the end fails the job
+        timeout-minutes: 10       # usually ~30 s; run 49613484832 hung here after importing 14 URLs
+        uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
+        env:
+          ZAP_AUTH_HEADER: Authorization
+          ZAP_AUTH_HEADER_SITE: localhost
+        with:
+          target: "http://localhost:8000/openapi.json"
+          format: openapi
+          cmd_options: "-P 8090"   # see the baseline step
+          allow_issue_writing: false
+          fail_action: true
+          rules_file_name: ".zap/rules.tsv"
+          artifact_name: zap_api_scan_report
+
+      - name: Upload k6 result and server log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: hr-k6-result
+          path: |
+            perf/results/ci_run.json
+            perf/out/uvicorn.log
+          if-no-files-found: warn
+
+      - name: Gate - fail if either ZAP scan found something not explained in .zap/rules.tsv
+        if: always()
+        run: |
+          echo "ZAP baseline: ${{ steps.zap_baseline.outcome }} / ZAP API: ${{ steps.zap_api.outcome }}"
+          test "${{ steps.zap_baseline.outcome }}" = "success"
+          test "${{ steps.zap_api.outcome }}" = "success"

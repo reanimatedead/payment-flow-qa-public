@@ -1,0 +1,101 @@
+{
+  "config": {
+    "base_url": "http://localhost:8000",
+    "manager_rps": 70,
+    "update_rps": 10,
+    "hr_search_rps": 10,
+    "hr_list_rps": 1,
+    "duration": "60s",
+    "big_tenant_size": 50000,
+    "load_test_managers": 2000
+  },
+  "ms": {
+    "manager_list": {
+      "avg": 1.4633189880980675,
+      "med": 1.159574,
+      "p(90)": 2.555784,
+      "p(95)": 3.245061,
+      "p(99)": 4.307462,
+      "max": 19.305815
+    },
+    "manager_view": {
+      "p(90)": 1.316259,
+      "p(95)": 1.931574,
+      "p(99)": 2.803013,
+      "max": 9.280556,
+      "avg": 1.015289176148535,
+      "med": 0.8847
+    },
+    "update": {
+      "max": 19.767007,
+      "avg": 4.423208913477531,
+      "med": 4.226246,
+      "p(90)": 5.48101,
+      "p(95)": 6.082516,
+      "p(99)": 7.967357
+    },
+    "hr_search": {
+      "avg": 3.28379419467554,
+      "med": 3.074356,
+      "p(90)": 4.13423,
+      "p(95)": 4.783392,
+      "p(99)": 6.571719,
+      "max": 17.979199
+    },
+    "hr_list": {
+      "avg": 4.56610562295082,
+      "med": 4.493128,
+      "p(90)": 5.470914,
+      "p(95)": 5.611371,
+      "p(99)": 7.480482199999999,
+      "max": 7.893947
+    }
+  },
+  "list_bytes_hr": {
+    "p(95)": 9777,
+    "p(99)": 9777,
+    "max": 9777,
+    "avg": 9777,
+    "med": 9777,
+    "p(90)": 9777
+  },
+  "list_bytes_manager": null,
+  "http_req_failed": {
+    "passes": 0,
+    "fails": 9665,
+    "rate": 0
+  },
+  "http_reqs": {
+    "count": 9665,
+    "rate": 161.0628102832306
+  },
+  "dropped_iterations": null,
+  "checks": {
+    "rate": 1,
+    "passes": 13866,
+    "fails": 0
+  },
+  "thresholds": {
+    "http_req_duration{endpoint:update}": {
+      "p(95)<500": true
+    },
+    "list_bytes{who:hr}": {
+      "p(95)<200000": true
+    },
+    "http_req_duration{endpoint:hr_search}": {
+      "p(95)<500": true
+    },
+    "http_req_failed": {
+      "rate<0.01": true
+    },
+    "http_req_duration{endpoint:hr_list}": {
+      "p(95)<500": true
+    },
+    "http_req_duration{endpoint:manager_view}": {
+      "p(95)<500": true
+    },
+    "http_req_duration{endpoint:manager_list}": {
+      "p(95)<500": true
+    }
+  }
+}

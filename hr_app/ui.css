@@ -1,0 +1,17 @@
+/* Served as /ui/app.css: a separate file so the CSP can stay default-src 'self' (no inline styles). */
+body { font-family: system-ui, sans-serif; margin: 16px; max-width: 760px; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+.error { color: #b00020; }
+/* Tap targets: at least 44 x 44 CSS px (Apple: 44 x 44 pt; WCAG 2.2 SC 2.5.8 minimum is 24 x 24), and
+   labels never break over two lines. Measured before this rule on a 320 px phone: "見る" was 32 px
+   wide on two lines, and buttons were 25-33 px tall. tests/e2e_hr/test_phone_layout.py checks it. */
+button { min-height: 44px; min-width: 44px; padding: 0 12px; white-space: nowrap; }
+input { min-height: 44px; box-sizing: border-box; font-size: 16px; }
+/* The table must never push the page wider than the screen: long names wrap inside their cell. */
+td { overflow-wrap: anywhere; }
+th { white-space: nowrap; }  /* headers are short; keep them on one line */
+@media (max-width: 480px) {
+  body { margin: 8px; }
+  th, td { padding: 4px; }
+}

@@ -1,0 +1,46 @@
+{
+  "config": {
+    "base_url": "http://localhost:8000",
+    "search_rps": 80,
+    "update_rps": 10,
+    "duration": "60s",
+    "big_tenant_size": 200000
+  },
+  "search_ms": {
+    "max": 169.682528,
+    "avg": 3.735139849614655,
+    "med": 3.127497,
+    "p(90)": 5.200489,
+    "p(95)": 6.333646,
+    "p(99)": 10.960513
+  },
+  "update_ms": {
+    "avg": 10.023752543333346,
+    "med": 9.719448,
+    "p(90)": 11.673737,
+    "p(95)": 12.3387102,
+    "p(99)": 13.883560079999997,
+    "max": 147.478148
+  },
+  "http_req_failed": {
+    "rate": 0,
+    "passes": 0,
+    "fails": 5401
+  },
+  "http_reqs": {
+    "rate": 90.00607533976037,
+    "count": 5401
+  },
+  "dropped_iterations": null,
+  "thresholds": {
+    "http_req_failed": {
+      "rate<0.01": true
+    },
+    "http_req_duration{endpoint:search}": {
+      "p(95)<500": true
+    },
+    "http_req_duration{endpoint:update}": {
+      "p(95)<500": true
+    }
+  }
+}

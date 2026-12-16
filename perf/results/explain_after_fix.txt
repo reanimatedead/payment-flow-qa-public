@@ -1,0 +1,4 @@
+tenant rows: 200001
+q='社員0123': 100 rows, 0.12 ms, plan=['SEARCH users USING INDEX ix_users_tenant_name_nocase (tenant_id=? AND name>? AND name<?)', 'USE TEMP B-TREE FOR ORDER BY']
+q='社員01234': 10 rows, 0.02 ms, plan=['SEARCH users USING INDEX ix_users_tenant_name_nocase (tenant_id=? AND name>? AND name<?)', 'USE TEMP B-TREE FOR ORDER BY']
+q='%': 0 rows, 0.01 ms, plan=['SEARCH users USING INDEX ix_users_tenant_name_nocase (tenant_id=? AND name>? AND name<?)', 'USE TEMP B-TREE FOR ORDER BY']

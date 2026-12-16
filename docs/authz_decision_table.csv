@@ -1,0 +1,36 @@
+case_id,actor,operation,target,relation,expected_status,expected_visible,why_this_case
+A-01,A.admin,list,-,-,200,all,admin sees every employee record of own company only
+A-02,A.admin,detail,A.rep,same_tenant,200,,admin manages people records
+A-03,A.admin,eval_view,A.rep,same_tenant,403,,admin is not allowed to read evaluations (separation of duties)
+A-04,A.admin,eval_update,A.rep,same_tenant,403,,admin is not allowed to write evaluations
+H-01,A.hr,list,-,-,200,all,hr sees every employee of own company only
+H-02,A.hr,eval_view,A.outsider,same_tenant_any,200,,hr reads any evaluation (no reporting line needed)
+H-03,A.hr,eval_update,A.outsider,same_tenant_any,200,,hr writes any evaluation except own
+H-04,A.hr,eval_update,A.hr,self,403,,nobody edits own evaluation (represents manager self-edit too)
+M-01,A.mgr,list,-,-,200,self+reports,manager sees self and direct reports only
+M-02,A.mgr,detail,A.rep,direct_report,200,,manager opens a direct report
+M-03,A.mgr,detail,A.outsider,same_tenant_non_report,403,,manager cannot open someone else's team member
+M-04,A.mgr,eval_view,A.rep,direct_report,200,,manager reads direct report's evaluation
+M-05,A.mgr,eval_view,A.outsider,same_tenant_non_report,403,,manager cannot read a non-report's evaluation (mutation target 1)
+M-06,A.mgr,eval_update,A.rep,direct_report,200,,manager writes direct report's evaluation
+M-07,A.mgr,eval_update,A.outsider,same_tenant_non_report,403,,manager cannot write a non-report's evaluation
+M-08,A.mgr,eval_view,A.mgr,self,200,,manager reads own evaluation (written by hr)
+E-01,A.rep,list,-,-,200,self,employee sees only self
+E-02,A.rep,detail,A.rep2,same_tenant_colleague,403,,employee cannot open a colleague even on the same team
+E-03,A.rep,eval_view,A.rep,self,200,,employee reads own evaluation
+E-04,A.rep,eval_view,A.rep2,same_tenant_colleague,403,,employee cannot read a colleague's evaluation
+E-05,A.rep,eval_update,A.rep,self,403,,employee cannot edit own evaluation
+X-01,A.hr,detail,B.rep,other_tenant,404,,another company's employee does not exist for the caller (mutation target 2)
+X-02,A.mgr,eval_view,B.rep,other_tenant,404,,404 not 403: a 403 would confirm the ID is real
+X-03,A.hr,eval_update,B.rep,other_tenant,404,,the most powerful evaluation role still cannot write across tenants
+C-01,A.admin,eval_create,A.rep,same_tenant,403,,admin cannot create evaluations either (mutation target 5)
+C-02,A.hr,eval_create,A.outsider,same_tenant_any,201,,hr creates an evaluation for anyone in the company
+C-03,A.hr,eval_create,A.hr,self,403,,nobody creates their own evaluation (mutation target 5)
+C-04,A.mgr,eval_create,A.rep,direct_report,201,,manager creates a direct report's evaluation
+C-05,A.mgr,eval_create,A.outsider,same_tenant_non_report,403,,manager cannot create for a non-report (mutation target 5)
+C-06,A.rep,eval_create,A.rep2,same_tenant_colleague,403,,employee writes nothing (mutation target 5)
+X-04,A.mgr,eval_create,B.rep,other_tenant,404,,create across tenants: 404 and nothing written
+X-05,A.mgr,detail,B.rep,other_tenant,404,,tenant check runs before the role check: a manager gets 404 not 403 (mutation target 6)
+X-06,A.rep,detail,B.rep,other_tenant,404,,same for the weakest role: 404 not 403 (mutation target 6)
+C-07,A.rep,eval_create,A.rep,self,403,,an employee cannot create their own evaluation either (mutation target 7)
+X-07,A.mgr,eval_update,B.rep,other_tenant,404,,update: tenant check before the role check, so a manager gets 404 not 403 (mutation target 8)
