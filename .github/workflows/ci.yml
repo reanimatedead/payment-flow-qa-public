@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       stripe-mock:
-        image: stripe/stripe-mock:latest
+        image: stripe/stripe-mock:latest@sha256:ecaee43a151c7313ada1c02db1ef299da6b0d1cee8f0b9414a8ac1df980c5dbf  # digest read 2026-12-16; a tag can be repointed
         ports:
           - 12111:12111
     steps:

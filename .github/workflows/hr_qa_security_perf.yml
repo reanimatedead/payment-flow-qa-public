@@ -48,6 +48,7 @@ jobs:
           # Fixed proxy port: with --network=host, the script's randomly chosen port can be taken by
           # ZAP's own OAST callback service before ZAP binds it (run 49125565889). 8090 is outside the
           # kernel's ephemeral port range, so nothing picks it at random.
+          docker_name: "ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"  # digest read 2026-12-16
           cmd_options: "-P 8090"
           allow_issue_writing: false
           # Any alert not set to IGNORE in .zap/rules.tsv (each IGNORE has its reason there) fails.
@@ -80,7 +81,7 @@ jobs:
       - name: ZAP API scan (OpenAPI, logged in as the test hr user)
         id: zap_api
         continue-on-error: true   # the gate at the end fails the job
-        timeout-minutes: 10       # usually ~30 s; run 49613484832 hung here after importing 14 URLs
+        timeout-minutes: 10       # usually ~30 s; capped at 5 min inside ZAP (cmd_options), this is the backstop
         uses: zaproxy/action-api-scan@5158fe4d9d8fcc75ea204db81317cce7f9e5453d # v0.10.0
         env:
           ZAP_AUTH_HEADER: Authorization
@@ -88,7 +89,11 @@ jobs:
         with:
           target: "http://localhost:8000/openapi.json"
           format: openapi
-          cmd_options: "-P 8090"   # see the baseline step
+          docker_name: "ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c"  # digest read 2026-12-16
+          # Run 49613484832 hung 27 min: ZAP followed next_offset through the hr list (offset 6300 reached) and
+          # opened ~1,000 employees' evaluations on the ~20k seeded records, so the scan grew with the data.
+          # Cap it inside ZAP so it still writes its report (the step timeout only kills it silently).
+          cmd_options: "-P 8090 -z \"-config scanner.maxScanDurationInMins=5 -config scanner.maxRuleDurationInMins=1\""
           allow_issue_writing: false
           fail_action: true
           rules_file_name: ".zap/rules.tsv"

@@ -39,6 +39,10 @@ SECURITY_HEADERS = {
     # The last of the three cross-origin isolation headers. ZAP 90004 (Low) still flagged /ui for
     # it in run 49610232364: without it, a page this app opens could reach back via window.opener.
     "Cross-Origin-Opener-Policy": "same-origin",
+    # Once served over HTTPS, the browser must never fall back to plain HTTP for this host.
+    # Browsers ignore it on plain HTTP, so local http:// runs are unaffected (RFC 6797 §8.1).
+    # tests/e2e_hr/test_tls.py checks it over a real TLS connection.
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
 
 
