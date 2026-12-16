@@ -4,7 +4,7 @@ ZAP (run 49123520563) reported on /ui: no CSP (10038), no anti-clickjacking head
 nosniff (10021), no Permissions-Policy (10063), COEP/CORP missing (90004), and cacheable content
 (10049) on /ui and on 404 responses.
 """
-import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
@@ -80,14 +80,53 @@ def test_ui_files_have_the_right_content_type(client):
     assert client.get("/ui/app.css").headers["content-type"].startswith("text/css")
 
 
+class _InlineFinder(HTMLParser):
+    """Lists what the CSP would block. A real parser, not a regex: case, line breaks and
+    attribute order do not hide anything (CodeQL py/bad-tag-filter, 2026-12-16)."""
+
+    def __init__(self):
+        super().__init__()
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        names = {name for name, _ in attrs}
+        if tag == "script" and "src" not in names:
+            self.found.append("inline <script>")
+        if tag == "style":
+            self.found.append("inline <style>")
+        for name in names:
+            if name.startswith("on"):
+                self.found.append(f"inline event handler {name}")
+            if name == "style":
+                self.found.append("inline style attribute")
+
+
+def _inline_parts(html):
+    finder = _InlineFinder()
+    finder.feed(html)
+    return finder.found
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "<SCRIPT>alert(1)</SCRIPT>",
+        "<script\n>alert(1)</script>",
+        '<script type="module">x</script>',
+        "<Style>p{}</Style>",
+        '<button ONCLICK="x()">a</button>',
+        '<div STYLE="color:red">a</div>',
+    ],
+)
+def test_inline_finder_catches_what_the_csp_blocks(bad):
+    assert _inline_parts(bad), bad
+
+
 def test_ui_page_has_nothing_inline_that_the_csp_would_block(client):
     html = client.get("/ui").text
     assert '<script src="/ui/app.js"></script>' in html
     assert '<link rel="stylesheet" href="/ui/app.css">' in html
-    assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), "inline <script>"
-    assert "<style" not in html, "inline <style>"
-    assert not re.search(r"\son[a-z]+\s*=", html), "inline event handler"
-    assert not re.search(r"\sstyle\s*=", html), "inline style attribute"
+    assert _inline_parts(html) == []
 
 
 def test_swagger_pages_are_off(client):

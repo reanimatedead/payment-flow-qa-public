@@ -60,6 +60,20 @@ def _gemini(key: str, model: str, text: str) -> str:
     return "".join(p.get("text", "") for p in parts).strip() or "(empty answer)"
 
 
+def _ask_with_one_retry(key: str, model: str, text: str) -> str:
+    """The review is advisory: an API that is slow or down must not turn the PR red.
+    One retry on a timeout or network error (PR #11, 2026-12-16: a 180 s read timeout failed the job)."""
+    for attempt in (1, 2):
+        try:
+            return _gemini(key, model, text)
+        except urllib.error.HTTPError as e:  # 429 quota, 404 model name, etc.: report, do not retry
+            return f"(Gemini API error {e.code}: {e.reason}. No review this time.)"
+        except (TimeoutError, urllib.error.URLError, OSError) as e:
+            if attempt == 2:
+                return f"(Gemini API did not answer twice: {type(e).__name__}. No review this time.)"
+    return "(unreachable)"
+
+
 def _comment(repo: str, pr: str, token: str, text: str) -> None:
     req = urllib.request.Request(
         f"https://api.github.com/repos/{repo}/issues/{pr}/comments",
@@ -84,10 +98,7 @@ def main() -> int:
     if not diff.strip():
         print("no diff to review")
         return 0
-    try:
-        answer = _gemini(key, model, PROMPT + diff)
-    except urllib.error.HTTPError as e:  # 429 quota, 404 model name, etc.: report, do not block
-        answer = f"(Gemini API error {e.code}: {e.reason}. No review this time.)"
+    answer = _ask_with_one_retry(key, model, PROMPT + diff)
     text = (
         f"### Gemini review ({model}) — advisory\n\n"
         "書き手（Claude）とは別の AI による点検です。**指摘はそのまま信じず、コードを壊してテストが落ちるかで再現してから直します。**"
