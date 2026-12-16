@@ -86,7 +86,7 @@ The first version passed all of its own tests and still had two payment bugs. Th
 
 3-D Secure / SCA flows, authorization vs. capture, disputes and chargebacks, persistence (state is in memory), real blockchain RPC, exchange-rate sourcing, issuer freezes / sanctions screening, and chain halts (payments sent during an outage may be judged late). Some error codes (e.g. unknown quote, invalid rate) are not asserted.
 
-HR app: HTTPS is not tested — the app has no deployment or TLS setup, and the ZAP scans run against a throwaway `http://localhost` server in CI (so ZAP 10106 "HTTP Only Site" is ignored in `.zap/rules.tsv`). Device tests emulate phones in desktop browsers (Playwright); they do not run on real phones.
+HR app: the app is tested over a real TLS connection with a throwaway self-signed certificate (`tests/e2e_hr/test_tls.py`: every security header including HSTS, certificate actually verified, no plain-HTTP answer on the TLS port). Production TLS (a real certificate, a load balancer) is not part of this repository, and the ZAP scans still run against `http://localhost` (so ZAP 10106 "HTTP Only Site" stays ignored in `.zap/rules.tsv`). Container images in CI are pinned by digest as well as the Actions. Device tests emulate phones in desktop browsers (Playwright); they do not run on real phones.
 
 ## Test cases
 

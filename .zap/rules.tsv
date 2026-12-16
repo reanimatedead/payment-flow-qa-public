@@ -7,4 +7,4 @@
 10049	IGNORE	(Non-Storable Content: informational; every response is Cache-Control no-store on purpose so HR data never stays in a shared cache)
 10109	IGNORE	(Modern Web Application: informational; only tells the scanner to use the Ajax spider)
 100000	IGNORE	(A Client Error response code was returned: the API answers 401/403/404/422 by design when the scanner sends unauthorised or invalid requests)
-10106	IGNORE	(HTTP Only Site: the scan targets a throwaway http://localhost server inside the CI job. HTTPS is not tested anywhere in this repository - listed as a known gap in README)
+10106	IGNORE	(HTTP Only Site: the scan targets a throwaway http://localhost server inside the CI job. TLS itself is tested in tests/e2e_hr/test_tls.py with a throwaway certificate; the scans stay on http://localhost)
