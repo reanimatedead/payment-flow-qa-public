@@ -142,3 +142,10 @@ def test_screen_files_are_not_in_the_api_description(client):
     paths = client.get("/openapi.json").json()["paths"]
     assert not [p for p in paths if p.startswith("/ui")]
     assert "/api/employees" in paths
+
+
+@pytest.mark.parametrize("path", ["/health", "/ui", "/no-such-page"])
+def test_no_hsts_over_plain_http(client, path):
+    """RFC 6797 §7.2: a server MUST NOT send Strict-Transport-Security over plain HTTP.
+    The TestClient speaks http://; the HTTPS side is tests/e2e_hr/test_tls.py."""
+    assert "strict-transport-security" not in client.get(path).headers
