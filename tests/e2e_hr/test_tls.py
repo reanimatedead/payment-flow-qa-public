@@ -63,7 +63,8 @@ def test_every_response_over_tls_carries_hsts_and_the_other_headers(tls_server, 
     r = _get(port, cafile, path)
     for name, value in SECURITY_HEADERS.items():
         assert r.getheader(name) == value, (path, name)
-    assert "max-age=31536000" in r.getheader("Strict-Transport-Security")
+    # Written out here, not imported from the app: a typo in the app must make this fail.
+    assert r.getheader("Strict-Transport-Security") == "max-age=31536000; includeSubDomains"
 
 
 def test_tls_is_really_verified_not_just_encrypted(tls_server):

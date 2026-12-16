@@ -39,11 +39,12 @@ SECURITY_HEADERS = {
     # The last of the three cross-origin isolation headers. ZAP 90004 (Low) still flagged /ui for
     # it in run 49610232364: without it, a page this app opens could reach back via window.opener.
     "Cross-Origin-Opener-Policy": "same-origin",
-    # Once served over HTTPS, the browser must never fall back to plain HTTP for this host.
-    # Browsers ignore it on plain HTTP, so local http:// runs are unaffected (RFC 6797 §8.1).
-    # tests/e2e_hr/test_tls.py checks it over a real TLS connection.
-    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
 }
+
+# Once served over HTTPS, the browser must never fall back to plain HTTP for this host. Sent only
+# on HTTPS responses: RFC 6797 §7.2 says a server MUST NOT send it over plain HTTP (Gemini review
+# of PR #12 caught the first version, which sent it on every response).
+HSTS = "max-age=31536000; includeSubDomains"
 
 
 class EvaluationCreate(BaseModel):
@@ -78,6 +79,8 @@ def create_app(repo: Repo | None = None) -> FastAPI:
         # /ui and its files, /health, and errors including the 404 for unknown paths.
         response = await call_next(request)
         response.headers.update(SECURITY_HEADERS)
+        if request.url.scheme == "https":
+            response.headers["Strict-Transport-Security"] = HSTS
         return response
 
     @app.exception_handler(NotFound)
